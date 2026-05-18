@@ -1,0 +1,149 @@
+2026-05-18 14:04:35,385 | INFO | main | Starting NetBanking API...
+2026-05-18 14:05:24,595 | INFO | main | Starting NetBanking API...
+2026-05-18 14:06:09,541 | INFO | main | Starting NetBanking API...
+2026-05-18 14:10:33,559 | INFO | main | Starting NetBanking API...
+2026-05-18 14:11:05,527 | INFO | main | Starting NetBanking API...
+2026-05-18 14:12:06,536 | INFO | main | Starting NetBanking API...
+2026-05-18 14:12:06,571 | INFO | sqlalchemy.engine.Engine | SELECT DATABASE()
+2026-05-18 14:12:06,571 | INFO | sqlalchemy.engine.Engine | [raw sql] ()
+2026-05-18 14:12:06,573 | INFO | sqlalchemy.engine.Engine | SELECT @@sql_mode
+2026-05-18 14:12:06,573 | INFO | sqlalchemy.engine.Engine | [raw sql] ()
+2026-05-18 14:12:06,574 | INFO | sqlalchemy.engine.Engine | SELECT @@lower_case_table_names
+2026-05-18 14:12:06,575 | INFO | sqlalchemy.engine.Engine | [raw sql] ()
+2026-05-18 14:12:06,576 | INFO | sqlalchemy.engine.Engine | BEGIN (implicit)
+2026-05-18 14:12:06,577 | INFO | sqlalchemy.engine.Engine | DESCRIBE `banking_db`.`users`
+2026-05-18 14:12:06,577 | INFO | sqlalchemy.engine.Engine | [raw sql] ()
+2026-05-18 14:12:06,583 | INFO | sqlalchemy.engine.Engine | DESCRIBE `banking_db`.`accounts`
+2026-05-18 14:12:06,583 | INFO | sqlalchemy.engine.Engine | [raw sql] ()
+2026-05-18 14:12:06,585 | INFO | sqlalchemy.engine.Engine | DESCRIBE `banking_db`.`transactions`
+2026-05-18 14:12:06,586 | INFO | sqlalchemy.engine.Engine | [raw sql] ()
+2026-05-18 14:12:06,588 | INFO | sqlalchemy.engine.Engine | DESCRIBE `banking_db`.`audit_logs`
+2026-05-18 14:12:06,589 | INFO | sqlalchemy.engine.Engine | [raw sql] ()
+2026-05-18 14:12:06,590 | INFO | sqlalchemy.engine.Engine | DESCRIBE `banking_db`.`monthly_statements`
+2026-05-18 14:12:06,590 | INFO | sqlalchemy.engine.Engine | [raw sql] ()
+2026-05-18 14:12:06,593 | INFO | sqlalchemy.engine.Engine | 
+CREATE TABLE users (
+	id INTEGER NOT NULL AUTO_INCREMENT, 
+	full_name VARCHAR(100) NOT NULL, 
+	email VARCHAR(100) NOT NULL, 
+	hashed_password VARCHAR(255) NOT NULL, 
+	`role` ENUM('customer','admin'), 
+	is_active BOOL, 
+	totp_secret VARCHAR(32), 
+	is_2fa_enabled BOOL, 
+	created_at DATETIME DEFAULT (now()), 
+	PRIMARY KEY (id)
+)
+
+
+2026-05-18 14:12:06,594 | INFO | sqlalchemy.engine.Engine | [no key 0.00060s] ()
+2026-05-18 14:12:06,656 | INFO | sqlalchemy.engine.Engine | CREATE UNIQUE INDEX ix_users_email ON users (email)
+2026-05-18 14:12:06,656 | INFO | sqlalchemy.engine.Engine | [no key 0.00044s] ()
+2026-05-18 14:12:06,690 | INFO | sqlalchemy.engine.Engine | CREATE INDEX ix_users_id ON users (id)
+2026-05-18 14:12:06,690 | INFO | sqlalchemy.engine.Engine | [no key 0.00037s] ()
+2026-05-18 14:12:06,714 | INFO | sqlalchemy.engine.Engine | 
+CREATE TABLE accounts (
+	id INTEGER NOT NULL AUTO_INCREMENT, 
+	account_number VARCHAR(20) NOT NULL, 
+	account_type ENUM('savings','checking'), 
+	status ENUM('active','frozen','closed'), 
+	balance NUMERIC(18, 2), 
+	user_id INTEGER NOT NULL, 
+	created_at DATETIME DEFAULT (now()), 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(user_id) REFERENCES users (id)
+)
+
+
+2026-05-18 14:12:06,715 | INFO | sqlalchemy.engine.Engine | [no key 0.00039s] ()
+2026-05-18 14:12:06,765 | INFO | sqlalchemy.engine.Engine | CREATE UNIQUE INDEX ix_accounts_account_number ON accounts (account_number)
+2026-05-18 14:12:06,766 | INFO | sqlalchemy.engine.Engine | [no key 0.00045s] ()
+2026-05-18 14:12:06,795 | INFO | sqlalchemy.engine.Engine | CREATE INDEX ix_accounts_id ON accounts (id)
+2026-05-18 14:12:06,795 | INFO | sqlalchemy.engine.Engine | [no key 0.00037s] ()
+2026-05-18 14:12:06,822 | INFO | sqlalchemy.engine.Engine | 
+CREATE TABLE audit_logs (
+	id INTEGER NOT NULL AUTO_INCREMENT, 
+	user_id INTEGER, 
+	action VARCHAR(100) NOT NULL, 
+	entity VARCHAR(50) NOT NULL, 
+	entity_id INTEGER, 
+	detail TEXT, 
+	ip_address VARCHAR(45), 
+	created_at DATETIME DEFAULT (now()), 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(user_id) REFERENCES users (id)
+)
+
+
+2026-05-18 14:12:06,822 | INFO | sqlalchemy.engine.Engine | [no key 0.00047s] ()
+2026-05-18 14:12:06,919 | INFO | sqlalchemy.engine.Engine | CREATE INDEX ix_audit_logs_id ON audit_logs (id)
+2026-05-18 14:12:06,920 | INFO | sqlalchemy.engine.Engine | [no key 0.00042s] ()
+2026-05-18 14:12:06,946 | INFO | sqlalchemy.engine.Engine | 
+CREATE TABLE transactions (
+	id INTEGER NOT NULL AUTO_INCREMENT, 
+	transaction_ref VARCHAR(36) NOT NULL, 
+	transaction_type ENUM('deposit','withdrawal','transfer') NOT NULL, 
+	status ENUM('pending','completed','failed','flagged'), 
+	amount NUMERIC(18, 2) NOT NULL, 
+	description VARCHAR(255), 
+	from_account_id INTEGER, 
+	to_account_id INTEGER, 
+	is_flagged BOOL, 
+	flag_reason VARCHAR(255), 
+	created_at DATETIME DEFAULT (now()), 
+	PRIMARY KEY (id), 
+	UNIQUE (transaction_ref), 
+	FOREIGN KEY(from_account_id) REFERENCES accounts (id), 
+	FOREIGN KEY(to_account_id) REFERENCES accounts (id)
+)
+
+
+2026-05-18 14:12:06,947 | INFO | sqlalchemy.engine.Engine | [no key 0.00072s] ()
+2026-05-18 14:12:07,011 | INFO | sqlalchemy.engine.Engine | CREATE INDEX ix_transactions_id ON transactions (id)
+2026-05-18 14:12:07,011 | INFO | sqlalchemy.engine.Engine | [no key 0.00047s] ()
+2026-05-18 14:12:07,037 | INFO | sqlalchemy.engine.Engine | 
+CREATE TABLE monthly_statements (
+	id INTEGER NOT NULL AUTO_INCREMENT, 
+	account_id INTEGER NOT NULL, 
+	month VARCHAR(7) NOT NULL, 
+	opening_balance NUMERIC(18, 2) NOT NULL, 
+	closing_balance NUMERIC(18, 2) NOT NULL, 
+	total_credits NUMERIC(18, 2), 
+	total_debits NUMERIC(18, 2), 
+	generated_at DATETIME DEFAULT (now()), 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(account_id) REFERENCES accounts (id)
+)
+
+
+2026-05-18 14:12:07,038 | INFO | sqlalchemy.engine.Engine | [no key 0.00040s] ()
+2026-05-18 14:12:07,086 | INFO | sqlalchemy.engine.Engine | CREATE INDEX ix_monthly_statements_id ON monthly_statements (id)
+2026-05-18 14:12:07,086 | INFO | sqlalchemy.engine.Engine | [no key 0.00036s] ()
+2026-05-18 14:12:07,111 | INFO | sqlalchemy.engine.Engine | COMMIT
+2026-05-18 14:12:07,113 | INFO | apscheduler.scheduler | Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-05-18 14:12:07,116 | INFO | apscheduler.scheduler | Added job "generate_monthly_statements" to job store "default"
+2026-05-18 14:12:07,116 | INFO | apscheduler.scheduler | Scheduler started
+2026-05-18 14:30:28,863 | INFO | sqlalchemy.engine.Engine | BEGIN (implicit)
+2026-05-18 14:30:28,895 | INFO | sqlalchemy.engine.Engine | SELECT users.id, users.full_name, users.email, users.hashed_password, users.`role`, users.is_active, users.totp_secret, users.is_2fa_enabled, users.created_at 
+FROM users 
+WHERE users.email = %s
+2026-05-18 14:30:28,897 | INFO | sqlalchemy.engine.Engine | [generated in 0.00195s] ('faaz@email.com',)
+2026-05-18 14:30:28,902 | WARNING | passlib.handlers.bcrypt | (trapped) error reading bcrypt version
+Traceback (most recent call last):
+  File "D:\vs\banking_v2\venv\Lib\site-packages\passlib\handlers\bcrypt.py", line 620, in _load_backend_mixin
+    version = _bcrypt.__about__.__version__
+              ^^^^^^^^^^^^^^^^^
+AttributeError: module 'bcrypt' has no attribute '__about__'
+2026-05-18 14:30:29,421 | INFO | sqlalchemy.engine.Engine | INSERT INTO users (full_name, email, hashed_password, `role`, is_active, totp_secret, is_2fa_enabled) VALUES (%s, %s, %s, %s, %s, %s, %s)
+2026-05-18 14:30:29,422 | INFO | sqlalchemy.engine.Engine | [generated in 0.00105s] ('faaz', 'faaz@email.com', '$2b$12$oMt2dJW8MfOqbbQ5ovYzceFE0mR6md2d7yHxeVTIl1GBc6uCAJ1Oa', 'customer', 1, None, 0)
+2026-05-18 14:30:29,432 | INFO | sqlalchemy.engine.Engine | COMMIT
+2026-05-18 14:30:29,440 | INFO | sqlalchemy.engine.Engine | BEGIN (implicit)
+2026-05-18 14:30:29,443 | INFO | sqlalchemy.engine.Engine | SELECT users.id, users.full_name, users.email, users.hashed_password, users.`role`, users.is_active, users.totp_secret, users.is_2fa_enabled, users.created_at 
+FROM users 
+WHERE users.id = %s
+2026-05-18 14:30:29,444 | INFO | sqlalchemy.engine.Engine | [generated in 0.00123s] (1,)
+2026-05-18 14:30:29,448 | INFO | sqlalchemy.engine.Engine | INSERT INTO audit_logs (user_id, action, entity, entity_id, detail, ip_address) VALUES (%s, %s, %s, %s, %s, %s)
+2026-05-18 14:30:29,449 | INFO | sqlalchemy.engine.Engine | [generated in 0.00132s] (1, 'REGISTER', 'user', 1, 'New user: faaz@email.com', '127.0.0.1')
+2026-05-18 14:30:29,452 | INFO | sqlalchemy.engine.Engine | COMMIT
+2026-05-18 19:35:48,502 | INFO | main | Shutting down NetBanking API...
+2026-05-18 19:35:48,502 | INFO | apscheduler.scheduler | Scheduler has been shut down
